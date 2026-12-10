@@ -5,9 +5,9 @@ export const site = {
   name: 'Rahul Nivash',
   // How the name is drawn in the hero and nav. Screen readers and search engines still get `name`.
   displayName: { before: 'R', alpha: 'α', after: 'hul Nivash' },
-  title: 'Rahul Nivash · Nonlinear Dynamics, HPC & Scientific ML',
+  title: 'Rahul Nivash · CS & Physics student, University of Manitoba',
   description:
-    'Rahul Nivash is a Computer Science & Physics student at the University of Manitoba who studies chaotic dynamical systems, from laser cavities to food chains, with GPU computing and machine learning.',
+    'Rahul Nivash is a Computer Science & Physics undergrad at the University of Manitoba. He’s fascinated by chaos, from laser cavities to food chains, and spends a lot of time writing GPU code and ML models to understand it.',
   cv: '/Rahul_Nivash_CV.pdf',
   email: 'rxhulnivash@gmail.com',
   github: 'https://github.com/0xParze',
@@ -25,16 +25,16 @@ export const status = {
 
 export const hero = {
   eyebrow: 'Computer Science × Physics · University of Manitoba',
-  lede: 'I study chaos and build the fast code that maps it.',
-  sub: 'The same nonlinear mathematics drives laser cavities and food chains. My research uses GPU computing and machine learning to find where systems tip from order into chaos.',
+  lede: 'I’m an undergrad who got hooked on chaos.',
+  sub: 'A laser and a food chain don’t seem to have anything in common, yet the same math runs both. I use GPUs and a bit of machine learning to work out when systems like these stop behaving and turn chaotic.',
 };
 
 export const about = {
-  heading: 'Chaos, made computable.',
+  heading: 'Hi, I’m Rahul.',
   paragraphs: [
-    'I’m in my final term of the Joint Honours Computer Science & Physics program at the University of Manitoba, with a minor in Mathematics. I graduate in December 2026.',
-    'My research is in nonlinear dynamics and chaos. I’ve worked on food chains, laser cavities and optical ring resonators, and the questions are always similar: when does a system turn chaotic, and how far ahead can we predict it? Answering them takes a lot of computation, so I reformulate the math, move solvers onto GPUs with CUDA and JAX, and train ML surrogates that tell me where to look.',
-    'Next, I’m looking for an internship or research role in 2027 ahead of graduate school, ideally in photonics, quantum technology, GPU and AI acceleration, or quantitative research.',
+    'I’m in my last term of Joint Honours Computer Science & Physics at the University of Manitoba, with a minor in Math. I graduate in December 2026, which still feels a little strange to write.',
+    'Most of my research so far has been about nonlinear dynamics and chaos. I’ve worked on food chains, laser cavities and optical ring resonators. They look like completely different problems, but I keep running into the same two questions. When does a system turn chaotic? And how far ahead can we actually predict it? Answering them takes a lot of computation, so I’ve learned to rewrite the math, move solvers onto GPUs with CUDA and JAX, and train ML models that tell me where to look.',
+    'Next up, I’m hoping to find an internship or research role in 2027 before grad school. I’m still figuring out exactly where, but photonics, quantum technology, GPU and AI acceleration, and quantitative research are all on my list.',
   ],
   facts: [
     { label: 'Based in', value: 'Winnipeg, MB' },
@@ -48,19 +48,19 @@ export const about = {
 export const fit = [
   {
     area: 'Photonics & lasers',
-    body: 'I’ve modeled class-B laser rate equations and optical turbulence in nonlinear ring cavities, backed by coursework in optics, circuits and electronics.',
+    body: 'Two of my projects ended up being about light: class-B laser rate equations and optical turbulence in ring cavities. I’d love to see how this works in a real lab. So far I have courses in optics, circuits and electronics behind me.',
   },
   {
     area: 'Quantum & physical modeling',
-    body: 'Quantum mechanics through QM III, statistical mechanics and mathematical physics, plus the numerical methods to simulate sensitive systems accurately.',
+    body: 'I’ve taken quantum mechanics up to QM III, along with mathematical physics, and I’m in statistical mechanics now. I like the idea of pairing that with what I’ve learned about simulating sensitive systems carefully.',
   },
   {
     area: 'GPU & AI acceleration',
-    body: 'I port solvers to C++/CUDA and JAX on HPC clusters, and restructure the math so the hardware does less work. One sweep runs 215× faster than 12-thread C++.',
+    body: 'Honestly, making code fast is one of my favourite parts of research. I’ve ported solvers to C++/CUDA and JAX on HPC clusters, and my CUDA version of one parameter sweep ran about 215× faster than my 12-thread C++ version.',
   },
   {
     area: 'Quantitative research',
-    body: 'Stochastic and chaotic dynamics, Markov chains, sampling high-dimensional spaces, and gradient-boosted models with active learning. Currently taking Advanced Algorithms and Cryptography.',
+    body: 'A lot of what I do (Markov chains, sampling high-dimensional spaces, gradient-boosted models with active learning) shows up in quant work too, and I’m curious about it. I’m taking Advanced Algorithms and Cryptography this term.',
   },
 ];
 
@@ -89,12 +89,12 @@ export const research: Project[] = [
     dates: 'Summer 2026',
     supervisor: 'Dr. Christopher Heggerud',
     summary:
-      'Where does a 9-dimensional nonlinear ecosystem switch between chaos, limit cycles and steady states? Brute-force simulation is too slow to say, so I built a pipeline that learns where the boundaries are.',
+      'Where does a 9-dimensional ecosystem model switch between chaos, limit cycles and steady states? Simulating every possible setting would take forever, so I tried teaching a model to find the boundaries for me.',
     bullets: [
-      'Engineered a GPU-accelerated solver in JAX on HPC clusters to integrate trajectories of high-dimensional nonlinear systems.',
-      'Computed full Lyapunov spectra via QR decomposition to classify each run as chaotic, periodic or steady.',
-      'Sampled the parameter space with Latin Hypercube Sampling to resolve regime boundaries.',
-      'Trained an XGBoost surrogate with active learning to locate transitions, cutting simulation runtime by orders of magnitude.',
+      'Wrote a GPU solver in JAX and ran it on HPC clusters to integrate trajectories of the 9D system.',
+      'Computed full Lyapunov spectra with QR decomposition to tell whether each run was chaotic, periodic or steady.',
+      'Used Latin Hypercube Sampling to spread runs across the parameter space and pick out where the regimes change.',
+      'Trained an XGBoost surrogate with active learning to find the transitions. It needed orders of magnitude less simulation time than brute force.',
     ],
     tags: ['JAX', 'HPC', 'XGBoost', 'Active learning', 'Latin Hypercube Sampling', 'QR Lyapunov spectra'],
     outputs: [
@@ -111,12 +111,12 @@ export const research: Project[] = [
     dates: 'Winter 2026',
     supervisor: 'Dr. Christopher Heggerud',
     summary:
-      'Showed that the rate equations of a class-B laser cavity are dynamically equivalent to the Hastings–Powell Food Chain, a three-species model that exhibits transient chaos.',
+      'What could a laser possibly have in common with a food chain? Quite a lot, it turns out. I showed that the rate equations of a class-B laser are dynamically equivalent to the Hastings–Powell food chain, a three-species model known for transient chaos.',
     bullets: [
-      'Integrated both systems with high-order adaptive Runge–Kutta methods (SciPy) to resolve sensitive strange attractors.',
-      'Used finite-time Lyapunov exponents to measure how far ahead each system is predictable, and Markov chains to model state transitions.',
-      'Built Poincaré maps and estimated fractal dimension with spatial neighbour search.',
-      'Defended the findings in an oral presentation to department faculty.',
+      'Integrated both systems with high-order adaptive Runge–Kutta methods in SciPy, since their strange attractors are very sensitive.',
+      'Used finite-time Lyapunov exponents to measure how far ahead each system can be predicted, and Markov chains to model how it moves between states.',
+      'Made Poincaré maps and estimated fractal dimension with a spatial neighbour search.',
+      'Presented the results to faculty in the department.',
     ],
     tags: ['Python', 'SciPy', 'Hastings–Powell', 'Runge–Kutta', 'Markov chains', 'Poincaré maps'],
     links: [{ label: 'Report (PDF)', href: '/docs/Nivash_MATH4920_Report.pdf' }],
@@ -128,12 +128,12 @@ export const research: Project[] = [
     org: 'Department of Physics & Astronomy, University of Manitoba',
     dates: 'Jan – Jun 2026',
     summary:
-      'Extended a computational physics (PHYS 4250) assignment on the Ikeda Map into a high-performance study of how light in a ring cavity becomes chaotic, and why that happens long before steady-state theory predicts.',
+      'This started as an assignment on the Ikeda map in computational physics (PHYS 4250), and I just didn’t want to stop. It turned into a project on how light in a ring cavity becomes chaotic, and why that happens long before steady-state theory says it should.',
     bullets: [
-      'Rewrote the complex-valued map as a 2D real system and ported the solver to C++ and CUDA. Parameter sweeps run 11.6× (FP64) to 215× (FP32) faster than 12-thread C++.',
-      'Derived the Jacobian analytically for Lyapunov exponents, and used Newton continuation to locate the period-doubling route to chaos, recovering Feigenbaum’s constant to within 0.1%.',
-      'Computed the attractor’s fractal dimension by box counting and checked convergence against universal scaling laws.',
-      'Backed every number with 40 tests against exact identities, published values and a shared-source OpenMP reference.',
+      'Rewrote the complex-valued map as a 2D real system and ported the solver to C++ and CUDA. The GPU sweeps ran 11.6× (FP64) to 215× (FP32) faster than my 12-thread C++ version.',
+      'Derived the Jacobian by hand for the Lyapunov exponents, and used Newton continuation to follow the period-doubling route to chaos. Getting Feigenbaum’s constant back to within 0.1% was a very good day.',
+      'Estimated the attractor’s fractal dimension by box counting and checked that it converged as the scaling laws predict.',
+      'Wrote 40 tests to check my numbers against exact identities, published values and an OpenMP reference version.',
     ],
     tags: ['C++20', 'CUDA', 'OpenMP', 'Nonlinear optics', 'Newton continuation'],
     links: [
@@ -279,29 +279,29 @@ export const service = [
     role: 'Founder & Lead Instructor',
     org: 'SpeakUp! Learning',
     dates: 'Jan 2026 – present',
-    body: 'Founded an international consultancy that teaches conversational English. I lead a growing team of instructors and designed the intensive two-week fluency program we deliver.',
+    body: 'I started SpeakUp! to teach conversational English to learners internationally. I run it with a team of instructors and designed the two-week fluency program we teach.',
   },
   {
     role: 'Private STEM Tutor',
     org: 'TutorBright',
     dates: 'Nov 2025 – present',
-    body: 'One-on-one tutoring in university-level mathematics, physics and chemistry, built around the reasoning behind each method.',
+    body: 'I tutor university math, physics and chemistry one-on-one. I try to focus on why a method works, not just the steps.',
   },
   {
     role: 'Academic Consultant, Mathematics',
     org: 'Independent practice',
     dates: 'Mar – May 2026',
-    body: 'Coached students for the University of Waterloo Gauss Mathematics Competition, covering combinatorics, probability and problem solving.',
+    body: 'Helped students prepare for the University of Waterloo Gauss Mathematics Competition: combinatorics, probability and lots of problem solving.',
   },
   {
     role: 'Ski Patroller (Volunteer)',
     org: 'Canadian Ski Patrol, Red River Zone',
     dates: 'Sep 2025 – Apr 2026',
-    body: 'Certified in Advanced First Aid and CPR (BLS). On-hill emergency response and triage under pressure.',
+    body: 'Volunteered on the hill, responding to injuries and emergencies. Certified in Advanced First Aid and CPR (BLS).',
   },
 ];
 
 export const contact = {
-  heading: 'Let’s talk.',
-  body: 'I’m looking for 2027 internships and research positions in photonics, quantum technology, GPU and ML systems, or quantitative research, and I’m open to full-time roles. I’m based in Winnipeg and ready to relocate, with Toronto and Vancouver at the top of my list.',
+  heading: 'Say hi!',
+  body: 'I’m looking for internships and research positions for 2027, and I’m open to full-time roles too. Photonics, quantum technology, GPU and ML systems, or quantitative research would be amazing. I’m in Winnipeg right now and happy to move, with Toronto and Vancouver at the top of my list. If you’re working on something interesting, or just want to chat about chaos, I’d love to hear from you.',
 };
