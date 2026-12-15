@@ -48,7 +48,7 @@ export const about = {
 export const fit = [
   {
     area: 'Photonics & lasers',
-    body: 'Two of my projects ended up being about light: class-B laser rate equations and optical turbulence in ring cavities. I’d love to see how this works in a real lab. So far I have courses in optics, circuits and electronics behind me.',
+    body: 'Three of my projects ended up being about light: class-B laser rate equations, optical turbulence in ring cavities, and frequency combs in tiny ring resonators. I’d love to see how this works in a real lab. So far I have courses in optics, circuits and electronics behind me.',
   },
   {
     area: 'Quantum & physical modeling',
@@ -69,7 +69,7 @@ export type Project = {
   id: string;
   title: string;
   role: string;
-  org: string;
+  org?: string;
   dates: string;
   supervisor?: string;
   summary: string;
@@ -78,9 +78,35 @@ export type Project = {
   tags: string[];
   links?: { label: string; href: string }[];
   outputs?: string[];
+  figure?: { src: string; width: number; height: number; alt: string; caption: string };
 };
 
 export const research: Project[] = [
+  {
+    id: 'lle',
+    title: 'Stability charts for microresonator frequency combs',
+    role: 'Independent project',
+    dates: 'Dec 2026',
+    summary:
+      'This one picks up where my Ikeda project left off. A tiny ring resonator pumped by a single laser can turn that light into a comb of evenly spaced colours, but only if you get the pump power and detuning right. Otherwise you get patterns, breathers or chaos instead. So which state do you actually end up in? I wrote a GPU solver for the Lugiato–Lefever equation, the standard model for these rings, and ran 80,000 simulations to map it out.',
+    bullets: [
+      'Wrote split-step Fourier and RK4 interaction-picture solvers in JAX, batched so thousands of parameter points run at once. On a laptop GPU they ran 109× faster than my best single-threaded CPU code in float32, and 23× in float64.',
+      'Built a classifier that labels every run as flat, Turing pattern, soliton, breather or chaos, with a Lyapunov exponent at every point (from jax.jvp of the solver itself).',
+      'Mapped two 200×200 charts, one starting from noise and one from a soliton. Solitons only ever showed up in the second one, so the starting state decides whether you get a soliton comb at all. All seven example states from Godey et al. (2014) came out the way they report.',
+      'Tried active learning with a Gaussian process to see how few simulations the map really needs. 128 were enough to get the soliton boundary to 1% error, against about 1,500 on a plain grid, and it turns out most of that gain comes from building the known physics in as a prior.',
+      'Compared the model with round-trip (Ikeda) maps, including my ikeda-cuda code, to see where it stops working, and checked everything with 134 tests.',
+    ],
+    tags: ['JAX', 'GPU', 'Lugiato–Lefever equation', 'Split-step Fourier', 'Lyapunov exponents', 'Gaussian processes', 'Active learning'],
+    figure: {
+      src: '/img/lle-stability-chart.webp',
+      width: 1600,
+      height: 722,
+      alt: 'Two side-by-side maps of detuning against pump power, coloured by the state each simulation settled into: flat, Turing pattern, soliton, breather or chaos. A green soliton region appears only in the right-hand map, which starts from a soliton.',
+      caption:
+        'Each pixel is one simulation. Left: the pump switched on in an empty ring. Right: starting from a soliton. The green soliton region only appears on the right.',
+    },
+    links: [{ label: 'Code: lle-microcomb', href: 'https://github.com/0xPARZE/lle-microcomb' }],
+  },
   {
     id: 'usra',
     title: 'Mapping regime shifts with ML surrogates',
@@ -220,7 +246,7 @@ export const skills = [
   { group: 'Languages', items: ['C/C++', 'CUDA', 'Python', 'Java'] },
   {
     group: 'Dynamical systems',
-    items: ['Hastings–Powell Food Chain', 'Ikeda Map', 'Class-B laser equations'],
+    items: ['Hastings–Powell Food Chain', 'Ikeda Map', 'Class-B laser equations', 'Lugiato–Lefever equation'],
   },
   { group: 'Scientific computing', items: ['JAX', 'NumPy', 'SciPy', 'XGBoost', 'OpenMP'] },
   {
@@ -229,7 +255,7 @@ export const skills = [
   },
   {
     group: 'Numerical methods',
-    items: ['Adaptive ODE solvers', 'Lyapunov spectra', 'Poincaré maps', 'Newton continuation', 'Latin Hypercube Sampling'],
+    items: ['Adaptive ODE solvers', 'Split-step Fourier', 'Lyapunov spectra', 'Poincaré maps', 'Newton continuation', 'Latin Hypercube Sampling'],
   },
   {
     group: 'Scientific ML',
@@ -237,7 +263,7 @@ export const skills = [
   },
   {
     group: 'Physics',
-    items: ['Nonlinear optical cavities', 'Laser rate equations', 'Wave & stability dynamics', 'Circuits & electronics'],
+    items: ['Nonlinear optical cavities', 'Kerr frequency combs', 'Laser rate equations', 'Wave & stability dynamics', 'Circuits & electronics'],
   },
   { group: 'Tools', items: ['Linux', 'Git', 'CMake', 'LaTeX'] },
 ];

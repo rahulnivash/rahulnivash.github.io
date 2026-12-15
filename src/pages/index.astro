@@ -121,11 +121,28 @@ const year = new Date().getFullYear();
                 <span>{p.role}</span>
               </p>
               <h3 class="proj__title">{p.title}</h3>
-              <p class="proj__org">
-                {p.org}
-                {p.supervisor && <> · Supervised by {p.supervisor}</>}
-              </p>
+              {p.org && (
+                <p class="proj__org">
+                  {p.org}
+                  {p.supervisor && <> · Supervised by {p.supervisor}</>}
+                </p>
+              )}
               <p class="proj__summary">{p.summary}</p>
+              {p.figure && (
+                <figure class="proj__fig">
+                  <a href={p.figure.src} target="_blank" rel="noopener">
+                    <img
+                      src={p.figure.src}
+                      width={p.figure.width}
+                      height={p.figure.height}
+                      alt={p.figure.alt}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </a>
+                  <figcaption>{p.figure.caption}</figcaption>
+                </figure>
+              )}
               {p.stats && (
                 <dl class="stats">
                   {p.stats.map((s) => (
@@ -650,6 +667,33 @@ const year = new Date().getFullYear();
   .proj__summary {
     max-width: 64ch;
     font-size: 1.0625rem;
+  }
+
+  .proj__fig {
+    margin: 0.4rem 0;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .proj__fig a {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: #fcfcfb;
+  }
+
+  .proj__fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .proj__fig figcaption {
+    max-width: 66ch;
+    color: var(--muted);
+    font-size: var(--step--1);
+    line-height: 1.45;
   }
 
   .stats {
