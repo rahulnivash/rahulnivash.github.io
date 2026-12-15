@@ -1,10 +1,12 @@
 ---
 // Animated page background, computed on the GPU with WebGL2 (no libraries).
-// Tens of thousands of particles stream through the dynamics of two systems:
+// Tens of thousands of particles stream through the dynamics of three systems:
 //   • the Hastings–Powell Food Chain: the prey–predator plane, with the top predator z
 //     drifting along its own chaotic orbit, so the flow keeps reshaping itself;
 //   • the Ikeda Map: the round-trip displacement F(z) − z of light in the ring cavity,
-//     with the cavity phase φ slowly sweeping.
+//     with the cavity phase φ slowly sweeping;
+//   • the Lugiato–Lefever equation for a Kerr microresonator, solved live on the CPU with a
+//     split-step Fourier method: particles circulate on nested copies of the ring's profile |ψ(θ)|.
 // Particle positions live in GPU buffers and are advanced by a vertex shader with transform
 // feedback (midpoint/RK2 steps). Trails are drawn into ping-pong framebuffers that fade each frame.
 ---
@@ -27,6 +29,7 @@
       <div class="legend__tabs" role="group" aria-label="Choose a system">
         <button type="button" class="legend__tab" data-show="0" aria-pressed="true">Hastings–Powell</button>
         <button type="button" class="legend__tab" data-show="1" aria-pressed="false">Ikeda</button>
+        <button type="button" class="legend__tab" data-show="2" aria-pressed="false">Lugiato–Lefever</button>
       </div>
       <div class="legend__sys" data-sys="0">
         <p class="legend__title">Hastings–Powell Food Chain <span>· Ecology</span></p>
@@ -70,6 +73,30 @@
           <label class="ctl__auto"><input type="checkbox" data-auto="phi" checked /> Let <i>φ</i> sweep slowly</label>
         </div>
       </div>
+      <div class="legend__sys" data-sys="2" hidden>
+        <p class="legend__title">Lugiato–Lefever Equation <span>· Photonics</span></p>
+        <p class="legend__eq">
+          <span>∂<sub><i>τ</i></sub><i>ψ</i> = −(1 + <i>iα</i>)<i>ψ</i> + <i>i</i>|<i>ψ</i>|<sup>2</sup><i>ψ</i> − <i>i</i>(<i>β</i>/2)&#8202;∂<sub><i>θ</i></sub><sup>2</sup><i>ψ</i> + <i>F</i></span>
+          <span class="legend__eq-sub"><i>β</i> = −0.04, 256 points around the ring</span>
+        </p>
+        <p class="legend__blurb">
+          The light field <i>ψ</i> inside a microring resonator, solved live in your browser with a split-step Fourier
+          method. Particles circulate around the ring the way the light does and sit further out where |<i>ψ</i>| is larger.
+          With the ramp on, the detuning <i>α</i> sweeps up: the flat state breaks into Turing rolls, then chaos, then
+          solitons that last until <i>α</i> nears <i>π</i><sup>2</sup><i>F</i><sup>2</sup>/8.
+        </p>
+        <div class="legend__controls">
+          <label class="ctl"><span class="ctl__k"><i>α</i> <span>detuning</span></span>
+            <input type="range" data-p="alpha" min="-1" max="8.6" step="0.01" value="4" /><output>…</output></label>
+          <label class="ctl"><span class="ctl__k"><i>F</i><sup>2</sup> <span>pump power</span></span>
+            <input type="range" data-p="F2" min="1" max="10" step="0.05" value="6.25" /><output>6.25</output></label>
+          <label class="ctl__auto"><input type="checkbox" data-auto="alpha" checked /> Let <i>α</i> ramp slowly</label>
+          <div class="legend__seed">
+            <button type="button" class="legend__reset" id="bg-seed">Seed a soliton</button>
+            <p class="legend__hint" id="bg-seed-note">Solitons don’t form from a flat ring on their own. Try <i>α</i> = 4, <i>F</i><sup>2</sup> = 4.</p>
+          </div>
+        </div>
+      </div>
       <div class="legend__row">
         <p class="legend__hint">Drag a slider and the flow responds at once.</p>
         <button type="button" class="legend__reset" id="bg-reset">Reset</button>
@@ -92,7 +119,7 @@
     var wrap = document.getElementById('flow');
     var cv = document.getElementById('flow-canvas');
     var $ = function (id) { return document.getElementById(id); };
-    var ui = { pause: $('bg-pause'), name: $('bg-name'), details: $('bg-details'), reset: $('bg-reset'), n: $('bg-n'), fps: $('bg-fps') };
+    var ui = { pause: $('bg-pause'), name: $('bg-name'), details: $('bg-details'), reset: $('bg-reset'), seed: $('bg-seed'), seedNote: $('bg-seed-note'), n: $('bg-n'), fps: $('bg-fps') };
     var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
     var infos = all('.legend__sys');
     var tabs = all('.legend__tab');
@@ -113,8 +140,11 @@
       'layout(location=1) in vec2 a_meta; // x: age in seconds',
       'out vec4 v_pos;',
       'out vec2 v_meta;',
-      'uniform float u_dt, u_mix, u_z, u_phi, u_speed, u_frame, u_scatter;',
+      'uniform float u_dt, u_z, u_phi, u_speed, u_frame, u_scatter;',
       'uniform vec2 u_res;',
+      'uniform vec3 u_w;  // weight of each system: Hastings–Powell, Ikeda, Lugiato–Lefever',
+      'uniform vec4 u_lle; // ring: rotation (turns), px of displacement per unit |psi|, inner radius (px)',
+      'uniform vec4 u_ring[64]; // |psi| at 256 angles around the ring',
       'uniform vec2 u_hp; // Hastings–Powell b1, d1',
       'uniform vec3 u_ik; // Ikeda A, B, p',
       'uint hash(uint x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }',
@@ -136,7 +166,31 @@
       '  vec2 p = v * u_res; float m = length(v);',
       '  return p / (length(p) + 1e-9) * (0.2 + 0.8 * m / (m + 0.035));',
       '}',
-      'vec2 field(vec2 uv) { return mix(steer(hastingsPowell(uv)), steer(ikeda(uv)), u_mix); }',
+      // Lugiato–Lefever: particles circulate around the centre on the curves r − σ(r)·k|psi(θ)| = const,
+      // so every circle carries the ring's profile: further out where |psi| is larger
+      'float ringAt(float s) {',
+      '  float x = fract(s) * 256.0, f = floor(x);',
+      '  int i = int(f) & 255, j = (i + 1) & 255;',
+      '  return mix(u_ring[i >> 2][i & 3], u_ring[j >> 2][j & 3], x - f);',
+      '}',
+      'vec2 microcomb(vec2 uv) {',
+      '  vec2 p = (uv - 0.5) * u_res;',
+      '  float r = length(p) + 1e-3;',
+      '  vec2 er = p / r, et = vec2(-er.y, er.x);',
+      '  float s = atan(p.y, p.x) / 6.2831853 + 0.5 - u_lle.x;',
+      '  float D = u_lle.y * ringAt(s);',
+      '  float dD = u_lle.y * (ringAt(s + 0.5 / 256.0) - ringAt(s - 0.5 / 256.0)) * (256.0 / 6.2831853);',
+      '  float q = r * r + u_lle.z * u_lle.z, sg = r * r / q, dsg = 2.0 * r * u_lle.z * u_lle.z / (q * q);',
+      '  vec2 t = et * max(1.0 - dsg * D, 0.15) + er * (sg * dD / r);',
+      '  return normalize(t) * 0.85;',
+      '}',
+      'vec2 field(vec2 uv) {',
+      '  vec2 v = vec2(0.0);',
+      '  if (u_w.x > 0.0) v += u_w.x * steer(hastingsPowell(uv));',
+      '  if (u_w.y > 0.0) v += u_w.y * steer(ikeda(uv));',
+      '  if (u_w.z > 0.0) v += u_w.z * microcomb(uv);',
+      '  return v;',
+      '}',
       'void main() {',
       '  uint id = uint(gl_VertexID);',
       '  vec2 uv = a_pos.xy;',
@@ -319,7 +373,7 @@
       });
     }
     function initFinish() {
-      U.update = uniforms(progUpdate, ['u_dt', 'u_mix', 'u_z', 'u_phi', 'u_speed', 'u_frame', 'u_scatter', 'u_res', 'u_hp', 'u_ik']);
+      U.update = uniforms(progUpdate, ['u_dt', 'u_w', 'u_z', 'u_phi', 'u_speed', 'u_frame', 'u_scatter', 'u_res', 'u_hp', 'u_ik', 'u_lle', 'u_ring']);
       U.line = uniforms(progLine, ['u_ink']);
       U.fade = uniforms(progFade, ['u_tex', 'u_fade']);
       U.show = uniforms(progShow, ['u_tex', 'u_c1', 'u_c2']);
@@ -358,15 +412,115 @@
       return zs[i] + (zs[Math.min(n, i + 1)] - zs[i]) * u;
     }
     function phiAt(t) { return 0.4 + 0.85 * Math.sin((2 * Math.PI * t) / 70); }
-    // 40 s of Hastings–Powell, a 7 s morph, 40 s of Ikeda, a 7 s morph back
-    var CYCLE = 94;
-    function mixAt(t) {
-      var c = t % CYCLE, s = function (u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
-      if (c < 40) return 0;
-      if (c < 47) return s((c - 40) / 7);
-      if (c < 87) return 1;
-      return 1 - s((c - 87) / 7);
+    // 40 s of each system (Hastings–Powell, Ikeda, Lugiato–Lefever) with a 7 s morph between them.
+    // SEG is where each one is fully on screen.
+    var CYCLE = 141, SEG = [0, 47, 94];
+    function weightsAt(t) {
+      var c = t % CYCLE, s = function (u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, u;
+      if (c < 40) return [1, 0, 0];
+      if (c < 47) { u = s((c - 40) / 7); return [1 - u, u, 0]; }
+      if (c < 87) return [0, 1, 0];
+      if (c < 94) { u = s((c - 87) / 7); return [0, 1 - u, u]; }
+      if (c < 134) return [0, 0, 1];
+      u = s((c - 134) / 7); return [u, 0, 1 - u];
     }
+    function onehot(k) { return [k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0]; }
+    function argmax(w) { return w[2] > w[0] && w[2] > w[1] ? 2 : w[1] > w[0] ? 1 : 0; }
+
+    // ---------------- Lugiato–Lefever ring, solved here on the CPU ----------------
+    // ∂τψ = −(1 + iα)ψ + i|ψ|²ψ − i(β/2)∂θ²ψ + F on 256 points around the ring (β = −0.04), with Strang
+    // split-step Fourier steps: the linear part and the pump are solved exactly in Fourier space, and the
+    // Kerr part is an exact phase rotation. Same model and conventions as github.com/0xPARZE/lle-microcomb.
+    var LN = 256, LBETA = -0.04, LH = 0.01, LRATE = 7; // grid, dispersion, time step, model time per second
+    var lre = new Float64Array(LN), lim = new Float64Array(LN);
+    var ere = new Float64Array(LN), eim = new Float64Array(LN), lrev = new Uint16Array(LN);
+    var lcos = new Float64Array(LN / 2), lsin = new Float64Array(LN / 2), ring = new Float32Array(LN);
+    for (var li = 0; li < LN; li++) {
+      var lr = 0;
+      for (var lb = 0; lb < 8; lb++) lr |= ((li >> lb) & 1) << (7 - lb);
+      lrev[li] = lr;
+      if (li < LN / 2) { lcos[li] = Math.cos((2 * Math.PI * li) / LN); lsin[li] = Math.sin((2 * Math.PI * li) / LN); }
+    }
+    function fft(re, im, inv) {
+      var i, j, t;
+      for (i = 0; i < LN; i++) {
+        j = lrev[i];
+        if (j > i) { t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+      }
+      for (var size = 2; size <= LN; size <<= 1) {
+        var half = size >> 1, stride = LN / size;
+        for (var s0 = 0; s0 < LN; s0 += size) {
+          for (var k = 0; k < half; k++) {
+            var c = lcos[k * stride], sn = inv ? lsin[k * stride] : -lsin[k * stride];
+            var a = s0 + k, b = a + half;
+            var tr = re[b] * c - im[b] * sn, ti = re[b] * sn + im[b] * c;
+            re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+          }
+        }
+      }
+    }
+    function kerr(h) {
+      for (var j = 0; j < LN; j++) {
+        var r = lre[j], i = lim[j], ph = h * (r * r + i * i), c = Math.cos(ph), s = Math.sin(ph);
+        lre[j] = r * c - i * s; lim[j] = r * s + i * c;
+      }
+    }
+    function lleAdvance(n, alpha, F) {
+      // e^{L_k h} with L_k = −1 − i(α − βk²/2), and the pump's exact contribution to the k = 0 mode
+      var h = LH, damp = Math.exp(-h), j, k, ph;
+      for (j = 0; j < LN; j++) {
+        k = j < LN / 2 ? j : j - LN;
+        ph = -h * (alpha - (LBETA / 2) * k * k);
+        ere[j] = damp * Math.cos(ph); eim[j] = damp * Math.sin(ph);
+      }
+      var nr = ere[0] - 1, ni = eim[0], d = 1 + alpha * alpha;          // (E0 − 1) / L0, L0 = −1 − iα
+      var pr = (LN * F * (-nr - ni * alpha)) / d, pi = (LN * F * (nr * alpha - ni)) / d;
+      for (var step = 0; step < n; step++) {
+        kerr(h / 2);
+        fft(lre, lim, false);
+        for (j = 0; j < LN; j++) {
+          var r = lre[j], i = lim[j];
+          lre[j] = r * ere[j] - i * eim[j]; lim[j] = r * eim[j] + i * ere[j];
+        }
+        lre[0] += pr; lim[0] += pi;
+        fft(lre, lim, true);
+        for (j = 0; j < LN; j++) { lre[j] /= LN; lim[j] /= LN; }
+        kerr(h / 2);
+      }
+      if (!(lre[0] === lre[0])) lleKick(true); // never let a NaN through
+    }
+    // a little noise to seed patterns (and a fresh start if asked)
+    function lleKick(fresh) {
+      for (var j = 0; j < LN; j++) {
+        if (fresh) { lre[j] = 0; lim[j] = 0; }
+        lre[j] += 1e-3 * (Math.random() - 0.5); lim[j] += 1e-3 * (Math.random() - 0.5);
+      }
+    }
+    // one soliton on the lower flat state: ψ0 + √(2α) e^{iφ} sech(√(2α/|β|) θ), cos φ = √(8α)/(πF)
+    function lleSoliton(alpha, F) {
+      var cphi = Math.sqrt(8 * Math.max(alpha, 0)) / (Math.PI * F);
+      if (alpha <= 0 || cphi > 1) return false;
+      var f = function (r) { return r * (1 + (alpha - r) * (alpha - r)) - F * F; }, lo = 0, hi = 0;
+      for (var r = 0.001; r <= F * F + 0.001; r += 0.001) { if (f(r) >= 0) { lo = r - 0.001; hi = r; break; } }
+      for (var it = 0; it < 40; it++) { var mid = (lo + hi) / 2; if (f(mid) < 0) lo = mid; else hi = mid; }
+      var rho = (lo + hi) / 2, dd = 1 + (alpha - rho) * (alpha - rho);
+      var p0r = F / dd, p0i = (-F * (alpha - rho)) / dd;                  // F / (1 + i(α − ρ))
+      var A = Math.sqrt(2 * alpha), B = Math.sqrt((2 * alpha) / -LBETA), phi = Math.acos(cphi);
+      for (var j = 0; j < LN; j++) {
+        var th = -Math.PI + (2 * Math.PI * j) / LN, sech = 1 / Math.cosh(B * th);
+        lre[j] = p0r + A * Math.cos(phi) * sech; lim[j] = p0i + A * Math.sin(phi) * sech;
+      }
+      return true;
+    }
+    // |ψ| around the ring, for the shader
+    function lleRing() {
+      for (var j = 0; j < LN; j++) ring[j] = Math.min(5, Math.sqrt(lre[j] * lre[j] + lim[j] * lim[j]));
+    }
+    // the detuning ramp ("soliton steps"): α from −1 to 8.6 over 46 s (F² = 6.25 by default), then 8 s at the end
+    var RAMP_A0 = -1, RAMP_A1 = 8.6, RAMP_T = 46, RAMP_HOLD = 8;
+    function rampAlpha(t) { return RAMP_A0 + (RAMP_A1 - RAMP_A0) * Math.min(1, t / RAMP_T); }
+    var rampT = 0, lleAcc = 0, lleRot = 0, lastC = 0;
+    lleKick(true);
 
     // ---------------- colours + opacity ----------------
     var c1 = [0.4, 0.6, 0.8], c2 = [0.8, 0.9, 1], level = { hero: 0.8, section: 0.32 };
@@ -398,27 +552,44 @@
 
     // ---------------- interactive parameters ----------------
     // While the legend panel is open the tour stops on one system and these values drive the field.
-    var DEFAULTS = { b1: 3, d1: 0.4, z: 9, A: 1, B: 0.9, p: 6, phi: 0.4 };
+    var DEFAULTS = { b1: 3, d1: 0.4, z: 9, A: 1, B: 0.9, p: 6, phi: 0.4, alpha: 4, F2: 6.25 };
     var P = Object.assign({}, DEFAULTS);
-    var auto = { z: true, phi: true };      // z drifts along its orbit, φ sweeps, until a slider is moved
-    var interactive = false, pinned = 0, mixNow = 0;
+    var auto = { z: true, phi: true, alpha: true }; // z drifts, φ sweeps, α ramps, until a slider is moved
+    var interactive = false, pinned = 0, wNow = [1, 0, 0];
 
     function step(dt) {
-      var m;
+      var w;
       if (interactive) {
-        mixNow += (pinned - mixNow) * Math.min(1, dt * 2.2); // ease towards the chosen system
-        if (Math.abs(pinned - mixNow) < 0.002) mixNow = pinned;
-        m = mixNow;
+        var goal = onehot(pinned), e = Math.min(1, dt * 2.2); // ease towards the chosen system
+        w = wNow = wNow.map(function (v, k) { v += (goal[k] - v) * e; return Math.abs(goal[k] - v) < 0.002 ? goal[k] : v; });
       } else {
-        m = mixNow = mixAt(tourT);
+        var c = tourT % CYCLE;
+        if (c >= 87 && lastC < 87) { rampT = 0; lleKick(false); } // the ramp starts as the ring fades in
+        lastC = c;
+        w = wNow = weightsAt(tourT);
         tourT += dt;
       }
       var z = auto.z ? zAt(simT) : P.z, phi = auto.phi ? phiAt(simT) : P.phi;
+      var alpha = auto.alpha ? rampAlpha(rampT) : P.alpha, F = Math.sqrt(P.F2);
+
+      // 0. advance the ring on the CPU while it is on screen
+      if (w[2] > 0.001) {
+        lleAcc += dt * LRATE;
+        var n = Math.min(40, Math.floor(lleAcc / LH));
+        lleAcc -= n * LH;
+        lleAdvance(n, alpha, F);
+        lleRing();
+        lleRot = (lleRot + dt / 40) % 1;
+        if (auto.alpha) {
+          rampT += dt;
+          if (rampT > RAMP_T + RAMP_HOLD) { rampT = 0; lleKick(false); }
+        }
+      }
 
       // 1. advance every particle on the GPU (no rasterising)
       gl.useProgram(progUpdate);
       gl.uniform1f(U.update.u_dt, dt);
-      gl.uniform1f(U.update.u_mix, m);
+      gl.uniform3f(U.update.u_w, w[0], w[1], w[2]);
       gl.uniform1f(U.update.u_z, z);
       gl.uniform1f(U.update.u_phi, phi);
       gl.uniform1f(U.update.u_speed, SPEED * (W / window.innerWidth));
@@ -427,6 +598,8 @@
       gl.uniform2f(U.update.u_res, W, H);
       gl.uniform2f(U.update.u_hp, P.b1, P.d1);
       gl.uniform3f(U.update.u_ik, P.A, P.B, P.p);
+      gl.uniform4f(U.update.u_lle, lleRot, 0.038 * Math.min(W, H), 0.2 * Math.min(W, H), 0);
+      if (w[2] > 0) gl.uniform4fv(U.update.u_ring, ring);
       gl.bindVertexArray(vaoUpdate[src]);
       gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, tf);
       gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, buffers[1 - src]);
@@ -465,7 +638,7 @@
       show();
       simT += dt;
       frame++;
-      return { m: m, z: z, phi: phi };
+      return { w: w, z: z, phi: phi, alpha: alpha };
     }
     // 4. composite the trails onto the page in the theme's colours
     function show() {
@@ -509,16 +682,17 @@
       if (frame % 10 === 0) legend(st);
     }
     function legend(st) {
-      var sys = interactive ? pinned : st.m < 0.5 ? 0 : 1;
+      var sys = interactive ? pinned : argmax(st.w);
       if (sys !== shownSys) {
         shownSys = sys;
         infos.forEach(function (el, k) { el.hidden = k !== sys; });
         tabs.forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.show === sys ? 'true' : 'false'); });
-        ui.name.textContent = sys === 0 ? 'Hastings–Powell Attractor' : 'Ikeda Attractor';
+        ui.name.textContent = ['Hastings–Powell Attractor', 'Ikeda Attractor', 'Lugiato–Lefever Microcomb'][sys];
       }
       // sliders for drifting parameters follow along until someone grabs them
       if (auto.z) setInput('z', st.z);
       if (auto.phi) setInput('phi', st.phi);
+      if (auto.alpha) setInput('alpha', st.alpha);
     }
     function start() {
       if (running || !ready || paused || reduce || document.hidden) return;
@@ -585,7 +759,7 @@
     tabs.forEach(function (b) {
       b.addEventListener('click', function () {
         pinned = +b.dataset.show;
-        legend({ m: mixNow, z: zs ? zAt(simT) : P.z, phi: phiAt(simT) });
+        legend({ w: wNow, z: zs ? zAt(simT) : P.z, phi: phiAt(simT), alpha: auto.alpha ? rampAlpha(rampT) : P.alpha });
         redraw();
       });
     });
@@ -593,16 +767,33 @@
       P = Object.assign({}, DEFAULTS);
       Object.keys(inputs).forEach(function (k) { setInput(k, P[k]); });
       Object.keys(autoBoxes).forEach(function (k) { auto[k] = true; autoBoxes[k].checked = true; });
+      rampT = 0; lleKick(true);
+      if (ui.seedNote) ui.seedNote.innerHTML = seedHint;
+      redraw();
+    });
+    // start the ring from one soliton at the current α and F², and stop the ramp so it stays
+    var seedHint = ui.seedNote ? ui.seedNote.innerHTML : '';
+    if (ui.seed) ui.seed.addEventListener('click', function () {
+      var alpha = +inputs.alpha.value, F2 = +inputs.F2.value;
+      if (auto.alpha) { auto.alpha = false; autoBoxes.alpha.checked = false; }
+      P.alpha = alpha; P.F2 = F2;
+      var ok = lleSoliton(alpha, Math.sqrt(F2));
+      if (ui.seedNote) {
+        ui.seedNote.innerHTML = ok
+          ? 'Seeded one soliton at <i>α</i> = ' + alpha.toFixed(2) + ', <i>F</i><sup>2</sup> = ' + F2.toFixed(2) + '.'
+          : 'No soliton exists here: it needs 0 &lt; <i>α</i> &lt; <i>π</i><sup>2</sup><i>F</i><sup>2</sup>/8.';
+      }
       redraw();
     });
     // opening the panel pauses the tour on the system on screen; closing it resumes the tour from there
     ui.details.addEventListener('toggle', function () {
       interactive = ui.details.open;
       if (interactive) {
-        pinned = mixNow < 0.5 ? 0 : 1;
+        pinned = argmax(wNow);
       } else {
-        tourT = Math.floor(tourT / CYCLE) * CYCLE + (pinned === 0 ? 0 : 47);
-        mixNow = pinned;
+        tourT = Math.floor(tourT / CYCLE) * CYCLE + SEG[pinned];
+        lastC = SEG[pinned];
+        wNow = onehot(pinned);
       }
       applyOpacity();
     });
@@ -902,7 +1093,7 @@
 
   .legend__tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2px;
     padding: 2px;
     border: 1px solid var(--line);
@@ -1127,6 +1318,12 @@
 
   .ctl__auto:hover input:not(:checked) {
     border-color: var(--accent);
+  }
+
+  .legend__seed {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
   }
 
   .legend__row {
