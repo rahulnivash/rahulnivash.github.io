@@ -7,7 +7,7 @@ export const site = {
   displayName: { before: 'R', alpha: 'α', after: 'hul Nivash' },
   title: 'Rahul Nivash · CS & Physics student, University of Manitoba',
   description:
-    'Rahul Nivash is a Computer Science & Physics undergrad at the University of Manitoba. He’s fascinated by chaos, from laser cavities to food chains, and spends a lot of time writing GPU code and ML models to understand it.',
+    'Rahul Nivash is a Computer Science & Physics student at the University of Manitoba working on chaotic dynamical systems, from laser cavities to food chains, with GPU computing and machine learning.',
   cv: '/Rahul_Nivash_CV.pdf',
   email: 'rxhulnivash@gmail.com',
   github: 'https://github.com/0xParze',
@@ -25,16 +25,16 @@ export const status = {
 
 export const hero = {
   eyebrow: 'Computer Science × Physics · University of Manitoba',
-  lede: 'I’m an undergrad who got hooked on chaos.',
-  sub: 'A laser and a food chain don’t seem to have anything in common, yet the same math runs both. I use GPUs and a bit of machine learning to work out when systems like these stop behaving and turn chaotic.',
+  lede: 'I’m a CS & Physics student working on chaotic systems.',
+  sub: 'My projects so far have been on food chains, lasers and optical cavities. Most of the work is numerical: writing fast solvers, often on the GPU, and finding where a system turns chaotic.',
 };
 
 export const about = {
-  heading: 'Hi, I’m Rahul.',
+  heading: 'A bit about me.',
   paragraphs: [
-    'I’m in my last term of Joint Honours Computer Science & Physics at the University of Manitoba, with a minor in Math. I graduate in December 2026, which still feels a little strange to write.',
-    'Most of my research so far has been about nonlinear dynamics and chaos. I’ve worked on food chains, laser cavities and optical ring resonators. They look like completely different problems, but I keep running into the same two questions. When does a system turn chaotic? And how far ahead can we actually predict it? Answering them takes a lot of computation, so I’ve learned to rewrite the math, move solvers onto GPUs with CUDA and JAX, and train ML models that tell me where to look.',
-    'Next up, I’m hoping to find an internship or research role in 2027 before grad school. I’m still figuring out exactly where, but photonics, quantum technology, GPU and AI acceleration, and quantitative research are all on my list.',
+    'I’m in my last term of Joint Honours Computer Science & Physics at the University of Manitoba, with a minor in Math, and I graduate in December 2026.',
+    'My research so far has been in nonlinear dynamics and chaos. I’ve worked on food chains, lasers and optical ring resonators, and the questions are usually the same: when does a system become chaotic, and how far ahead can you predict it? Answering that takes a lot of simulation, so a big part of my work is writing fast solvers in CUDA and JAX and using ML models to decide where to simulate.',
+    'For 2027 I’m looking for an internship or research position before grad school. I’m most interested in photonics, quantum technology, GPU and AI acceleration, and quantitative research.',
   ],
   facts: [
     { label: 'Based in', value: 'Winnipeg, MB' },
@@ -48,19 +48,19 @@ export const about = {
 export const fit = [
   {
     area: 'Photonics & lasers',
-    body: 'Three of my projects ended up being about light: class-B laser rate equations, optical turbulence in ring cavities, and frequency combs in tiny ring resonators. I’d love to see how this works in a real lab. So far I have courses in optics, circuits and electronics behind me.',
+    body: 'Three of my projects have been about light: class-B laser rate equations, optical turbulence in ring cavities, and frequency combs in microresonators. I’ve also taken courses in optics, circuits and electronics.',
   },
   {
     area: 'Quantum & physical modeling',
-    body: 'I’ve taken quantum mechanics up to QM III, along with mathematical physics, and I’m in statistical mechanics now. I like the idea of pairing that with what I’ve learned about simulating sensitive systems carefully.',
+    body: 'I’ve taken quantum mechanics up to QM III and mathematical physics, and I’m taking statistical mechanics this term. Most of my numerical work is on systems that are very sensitive to small errors, so accuracy is something I check carefully.',
   },
   {
     area: 'GPU & AI acceleration',
-    body: 'Honestly, making code fast is one of my favourite parts of research. I’ve ported solvers to C++/CUDA and JAX on HPC clusters, and my CUDA version of one parameter sweep ran about 215× faster than my 12-thread C++ version.',
+    body: 'I’ve ported solvers to C++/CUDA and JAX and run them on HPC clusters. For the Ikeda map, my CUDA parameter sweep ran about 215× faster than my 12-thread C++ version.',
   },
   {
     area: 'Quantitative research',
-    body: 'A lot of what I do (Markov chains, sampling high-dimensional spaces, gradient-boosted models with active learning) shows up in quant work too, and I’m curious about it. I’m taking Advanced Algorithms and Cryptography this term.',
+    body: 'A lot of my work uses tools that also come up in quant: Markov chains, sampling high-dimensional spaces, and gradient-boosted models with active learning. I’m taking Advanced Algorithms and Cryptography this term.',
   },
 ];
 
@@ -88,13 +88,13 @@ export const research: Project[] = [
     role: 'Independent project',
     dates: 'Dec 2026',
     summary:
-      'This one picks up where my Ikeda project left off. A tiny ring resonator pumped by a single laser can turn that light into a comb of evenly spaced colours, but only if you get the pump power and detuning right. Otherwise you get patterns, breathers or chaos instead. So which state do you actually end up in? I wrote a GPU solver for the Lugiato–Lefever equation, the standard model for these rings, and ran 80,000 simulations to map it out.',
+      'A follow-up to my Ikeda project. A microresonator pumped by a laser can produce a frequency comb, but depending on the pump power and detuning it can also settle into patterns, breathers or chaos. I wrote a GPU solver for the Lugiato–Lefever equation, the standard model for these resonators, and ran 80,000 simulations to map which state you get where.',
     bullets: [
       'Wrote split-step Fourier and RK4 interaction-picture solvers in JAX, batched so thousands of parameter points run at once. On a laptop GPU they ran 109× faster than my best single-threaded CPU code in float32, and 23× in float64.',
       'Built a classifier that labels every run as flat, Turing pattern, soliton, breather or chaos, with a Lyapunov exponent at every point (from jax.jvp of the solver itself).',
-      'Mapped two 200×200 charts, one starting from noise and one from a soliton. Solitons only ever showed up in the second one, so the starting state decides whether you get a soliton comb at all. All seven example states from Godey et al. (2014) came out the way they report.',
-      'Tried active learning with a Gaussian process to see how few simulations the map really needs. 128 were enough to get the soliton boundary to 1% error, against about 1,500 on a plain grid, and it turns out most of that gain comes from building the known physics in as a prior.',
-      'Compared the model with round-trip (Ikeda) maps, including my ikeda-cuda code, to see where it stops working, and checked everything with 134 tests.',
+      'Mapped two 200×200 charts, one starting from noise and one from a soliton. Solitons only formed in the second, so the initial state decides whether a soliton comb forms. All seven example states from Godey et al. (2014) are classified the same way they report.',
+      'Tested whether active learning with a Gaussian process could cut the number of simulations. 128 were enough to find the soliton boundary to 1% error, compared with about 1,500 on a plain grid. Most of that improvement came from using the known analytic results as a prior.',
+      'Compared the model with round-trip (Ikeda) maps, including my ikeda-cuda code, to see where it breaks down. The code is checked by 134 tests.',
     ],
     tags: ['JAX', 'GPU', 'Lugiato–Lefever equation', 'Split-step Fourier', 'Lyapunov exponents', 'Gaussian processes', 'Active learning'],
     figure: {
@@ -115,7 +115,7 @@ export const research: Project[] = [
     dates: 'Summer 2026',
     supervisor: 'Dr. Christopher Heggerud',
     summary:
-      'Where does a 9-dimensional ecosystem model switch between chaos, limit cycles and steady states? Simulating every possible setting would take forever, so I tried teaching a model to find the boundaries for me.',
+      'This project looked at where a 9-dimensional ecosystem model switches between chaos, limit cycles and steady states. Simulating every parameter combination would take too long, so I trained a surrogate model to find the boundaries instead.',
     bullets: [
       'Wrote a GPU solver in JAX and ran it on HPC clusters to integrate trajectories of the 9D system.',
       'Computed full Lyapunov spectra with QR decomposition to tell whether each run was chaotic, periodic or steady.',
@@ -137,7 +137,7 @@ export const research: Project[] = [
     dates: 'Winter 2026',
     supervisor: 'Dr. Christopher Heggerud',
     summary:
-      'What could a laser possibly have in common with a food chain? Quite a lot, it turns out. I showed that the rate equations of a class-B laser are dynamically equivalent to the Hastings–Powell food chain, a three-species model known for transient chaos.',
+      'I showed that the rate equations of a class-B laser are dynamically equivalent to the Hastings–Powell food chain, a three-species ecology model known for transient chaos, and compared how the two systems behave.',
     bullets: [
       'Integrated both systems with high-order adaptive Runge–Kutta methods in SciPy, since their strange attractors are very sensitive.',
       'Used finite-time Lyapunov exponents to measure how far ahead each system can be predicted, and Markov chains to model how it moves between states.',
@@ -154,10 +154,10 @@ export const research: Project[] = [
     org: 'Department of Physics & Astronomy, University of Manitoba',
     dates: 'Jan – Jun 2026',
     summary:
-      'This started as an assignment on the Ikeda map in computational physics (PHYS 4250), and I just didn’t want to stop. It turned into a project on how light in a ring cavity becomes chaotic, and why that happens long before steady-state theory says it should.',
+      'This started as an assignment on the Ikeda map in computational physics (PHYS 4250) and grew into a project on how light in a ring cavity becomes chaotic, and why that happens long before steady-state theory predicts.',
     bullets: [
       'Rewrote the complex-valued map as a 2D real system and ported the solver to C++ and CUDA. The GPU sweeps ran 11.6× (FP64) to 215× (FP32) faster than my 12-thread C++ version.',
-      'Derived the Jacobian by hand for the Lyapunov exponents, and used Newton continuation to follow the period-doubling route to chaos. Getting Feigenbaum’s constant back to within 0.1% was a very good day.',
+      'Derived the Jacobian by hand for the Lyapunov exponents, and used Newton continuation to follow the period-doubling route to chaos, recovering Feigenbaum’s constant to within 0.1%.',
       'Estimated the attractor’s fractal dimension by box counting and checked that it converged as the scaling laws predict.',
       'Wrote 40 tests to check my numbers against exact identities, published values and an OpenMP reference version.',
     ],
@@ -305,7 +305,7 @@ export const service = [
     role: 'Founder & Lead Instructor',
     org: 'SpeakUp! Learning',
     dates: 'Jan 2026 – present',
-    body: 'I started SpeakUp! to teach conversational English to learners internationally. I run it with a team of instructors and designed the two-week fluency program we teach.',
+    body: 'I started SpeakUp! Learning, an international business that teaches conversational English. I run it with a team of instructors and designed the two-week fluency program we teach.',
   },
   {
     role: 'Private STEM Tutor',
@@ -328,6 +328,6 @@ export const service = [
 ];
 
 export const contact = {
-  heading: 'Say hi!',
-  body: 'I’m looking for internships and research positions for 2027, and I’m open to full-time roles too. Photonics, quantum technology, GPU and ML systems, or quantitative research would be amazing. I’m in Winnipeg right now and happy to move, with Toronto and Vancouver at the top of my list. If you’re working on something interesting, or just want to chat about chaos, I’d love to hear from you.',
+  heading: 'Get in touch.',
+  body: 'I’m looking for internships and research positions for 2027, and I’m also open to full-time roles, especially in photonics, quantum technology, GPU and ML systems, or quantitative research. I’m in Winnipeg and happy to relocate, ideally to Toronto or Vancouver. Feel free to email me about a position or about any of my research.',
 };
